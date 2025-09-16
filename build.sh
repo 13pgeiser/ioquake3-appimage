@@ -20,7 +20,7 @@ RUN set -ex \
         libvorbis-dev \
         libgl1 \
         unzip \
-        cmake \
+        wget \
     && apt-get clean \
     && rm -rf /var/cache/apt/archives/* /var/lib/apt/lists/*
 EOF
@@ -30,9 +30,13 @@ WORKDIR /work
 RUN set -ex \
     && git clone https://github.com/ioquake/ioq3.git
 RUN set -ex \
+    && wget https://github.com/Kitware/CMake/releases/download/v4.1.1/cmake-4.1.1-linux-x86_64.tar.gz \
+    && tar xzf cmake-4.1.1-linux-x86_64.tar.gz -C /work
+ENV PATH="cmake-4.1.1-linux-x86_64/bin:$PATH"
+RUN set -ex \
     && cd ioq3 \
-    && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-    && cmake --build build -j$(nproc)
+    && ../cmake-4.1.1-linux-x86_64/bin/cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+    && ../cmake-4.1.1-linux-x86_64/bin/cmake --build build -j$(nproc)
 RUN set -ex \
     ls -al ioq3/build/
 RUN set -ex \
