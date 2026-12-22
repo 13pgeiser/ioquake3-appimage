@@ -16,10 +16,36 @@ fi
 
 export PATH="$APPDIR/bin/:$PATH"
 export LD_LIBRARY_PATH="$APPDIR:$PATH"
-export HOME="$OWD"
+
+# Locate the directory that holds the game data (baseq3/, missionpack/
+# with the pak*.pk3 files). The data ships next to the AppImage, so the
+# AppImage and its data can be moved around together.
+#
+# Candidate anchors, in order of preference:
+#   1. $APPIMAGE  - the AppImage file's real on-disk path (set by the
+#                   AppImage v2 runtime). Its directory is where the
+#                   data lives.
+#   2. $OWD       - the original working directory (also set by v2),
+#                   useful when the AppImage is run via --appimage-extract
+#                   or invoked directly from a terminal.
+#   3. $APPDIR    - the AppDir / mount point itself (v1 fallback).
+# We pick the first candidate whose directory actually contains baseq3/.
+data_base=""
+for candidate in "$APPIMAGE" "$OWD" "$APPDIR"; do
+	[ -z "$candidate" ] && continue
+	dir="$(dirname "$(readlink -f "$candidate")")"
+	if [ -d "$dir/baseq3" ]; then
+		data_base="$dir"
+		break
+	fi
+done
+# Fall back to the AppImage's directory even if baseq3/ isn't there yet,
+# so the error message points at a sensible location.
+[ -z "$data_base" ] && data_base="$(dirname "$(readlink -f "${APPIMAGE:-$APPDIR}")")"
+export APPIMAGE_BASEDIR="$data_base"
 
 if [ "$1" == "server" ]; then
-	"$APPDIR"/ioq3ded +set com_homepath . "${@:2}"
+	"$APPDIR"/ioq3ded +set fs_basepath "$APPIMAGE_BASEDIR" "${@:2}"
 else
-	"$APPDIR"/ioquake3 +set com_homepath . "$@"
+	"$APPDIR"/ioquake3 +set fs_basepath "$APPIMAGE_BASEDIR" "$@"
 fi

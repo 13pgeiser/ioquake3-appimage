@@ -1,16 +1,22 @@
 #!/bin/bash
 set -ex
+if [ ! -d bash-scripts ]; then
+	git submodule update --init --recursive
+fi
 source bash-scripts/helpers.sh
 run_shfmt_and_shellcheck ./*.sh
+if [ ! -d ioq3 ]; then
+	git clone https://github.com/ioquake/ioq3.git
+fi
 docker_setup "ioquake3-appimage"
-dockerfile_create bookworm
+dockerfile_create
 dockerfile_appimage
 cat >>"$DOCKERFILE" <<'EOF'
 RUN set -ex \
     && apt-get update \
     && apt-get dist-upgrade -y \
     && apt-get install -y --no-install-recommends \
-        libncurses5 \
+        libncurses-dev \
         libcurl4-gnutls-dev \
         libjpeg-dev \
         libopenal-dev \
@@ -25,18 +31,15 @@ RUN set -ex \
     && rm -rf /var/cache/apt/archives/* /var/lib/apt/lists/*
 EOF
 dockerfile_switch_to_user
-cat >>"$DOCKERFILE" <<'EOF'
+cat >>"$DOCKERFILE" <<EOF
 WORKDIR /work
-RUN set -ex \
-    && git clone https://github.com/ioquake/ioq3.git
-RUN set -ex \
-    && wget https://github.com/Kitware/CMake/releases/download/v4.1.1/cmake-4.1.1-linux-x86_64.tar.gz \
-    && tar xzf cmake-4.1.1-linux-x86_64.tar.gz -C /work
-ENV PATH="cmake-4.1.1-linux-x86_64/bin:$PATH"
+COPY --chown="\$USER":"\$USER" ioq3 /work/ioq3
+EOF
+cat >>"$DOCKERFILE" <<'EOF'
 RUN set -ex \
     && cd ioq3 \
-    && ../cmake-4.1.1-linux-x86_64/bin/cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-    && ../cmake-4.1.1-linux-x86_64/bin/cmake --build build -j$(nproc)
+    && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build build -j$(nproc)
 RUN set -ex \
     ls -al ioq3/build/
 RUN set -ex \
@@ -52,8 +55,10 @@ RUN set -ex \
 COPY ioquake3.desktop /work/AppDir/ioquake3.desktop
 COPY eula.txt /work/AppDir/eula.txt
 RUN set -ex \
+    && wget -q https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -O /work/runtime-x86_64 \
+    && chmod +x /work/runtime-x86_64 \
     && export LD_LIBRARY_PATH=/work/AppDir/usr/lib/ ; find /work/AppDir/ -type f -executable -exec ldd {} \; | grep "not found" | true \
-    && ./appimagetool-x86_64.AppImage --appimage-extract-and-run AppDir \
+    && ./appimagetool-x86_64.AppImage --appimage-extract-and-run --runtime-file /work/runtime-x86_64 AppDir \
     && mkdir -p /work/ioquake3 \
     && cp ioquake3-x86_64.AppImage /work/ioquake3
 RUN set -ex \
@@ -77,10 +82,18 @@ EOF
 cp -f ioquake3.desktop "$(dirname "$DOCKERFILE")"
 cp -f eula.txt "$(dirname "$DOCKERFILE")"
 cp -f AppRun "$(dirname "$DOCKERFILE")"
+# Sync the local ioq3 checkout into the docker build context (build cache friendly).
+# Done here instead of patching the shared bash-scripts submodule.
+if [ -d ioq3 ]; then
+	mkdir -p "$(dirname "$DOCKERFILE")/ioq3"
+	rsync -a --delete --exclude build/ ioq3/ "$(dirname "$DOCKERFILE")/ioq3/"
+fi
 docker_build_image_and_create_volume
 mkdir -p release
 if [ $# -eq 0 ]; then
 	$DOCKER_RUN_I cp ioquake3.tgz /mnt/release
+	$DOCKER_RUN_I cp quake3-latest-pk3s.zip /mnt/release
+	$DOCKER_RUN_I cp linuxq3ademo-1.11-6.x86.gz.sh /mnt/release
 else
 	$DOCKER_RUN_I "$@"
 fi
