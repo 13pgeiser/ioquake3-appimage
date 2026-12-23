@@ -2,17 +2,12 @@ ioquake3 appimage for x86_64
 ############################
 
 :date: 2020-07-23 14:00
-:modified: 2020-07-23 14:00
+:modified: 2026-12-22 17:10
 :tags: ioquake3, quake3
 :authors: Pascal Geiser
 :summary: Creating an appimage for ioquake3
 
 .. contents::
-
-|travis-badge|
-
-.. |travis-badge| image:: https://travis-ci.org/13pgeiser/ioquake3-appimage.svg?branch=master
-              :target: https://travis-ci.org/github/13pgeiser/ioquake3-appimage
 
 |
 
@@ -34,25 +29,53 @@ the source code of Quake3 released under the Gnu General Public license by ID so
 Quake 3 Arena: (C) Copyright (C) 1999-2005 Id Software, Inc.
 Do not make illegal copies of the game!
 
+The release tarball contains:
+
+ * ``ioquake3.tgz`` - the AppImage (client ``ioquake3`` and dedicated server ``ioq3ded``)
+ * ``quake3-latest-pk3s.zip`` - freely distributable ioquake3 pk3 files
+ * ``linuxq3ademo-1.11-6.x86.gz.sh`` - the official id Software demo (used to
+   obtain the ``pak0.pk3`` demo data file)
+
 To use it:
  * Read and accept ID software `eula <https://github.com/13pgeiser/ioquake3-appimage/blob/master/eula.txt>`__
  * Download the latest tgz archive in the `releases <https://github.com/13pgeiser/ioquake3-appimage/releases>`__
  * Unpack it.
- * Overwrite the pak0.pk3 file in the *baseq3* folder with the one of your original installation CD.
+ * Keep the ``ioquake3/`` directory intact and run ``ioquake3/ioquake3-x86_64.AppImage``.
+   The AppImage looks for the game data (``baseq3/`` and ``missionpack/`` with the
+   ``pak*.pk3`` files) next to itself, so the AppImage and its data can be moved
+   around together.
+ * Optionally overwrite the ``pak0.pk3`` file in the *baseq3* folder with the one
+   of your original installation CD.
 
-**The first time, start the application in a terminal in order to accept the EULA of ID software.**
+**The first time, start the application in a terminal in order to accept the
+EULA of ID software.**
+
+Run the dedicated server with::
+
+    ./ioquake3-x86_64.AppImage server
 
 Internals
 =========
 
+`bash-scripts <https://github.com/13pgeiser/bash-scripts>`__ (a git submodule)
+provides the helpers used by `build.sh <https://github.com/13pgeiser/ioquake3-appimage/blob/master/build.sh>`__.
 Docker is used to have a simple, yet consistent build environment.
 
-The `Dockerfile <https://github.com/13pgeiser/ioquake3-appimage/blob/master/Dockerfile>`__ does the following steps:
- * Package installation: mostly compiler and libraries
- * Clone of ioq3 git repository (https://github.com/ioquake/ioq3)
- * Build of ioq3
- * Download of appimage, pk3 files and demo
- * Packaging in a unified tarball.
+``build.sh`` does the following steps:
+ * Initialization of the git submodules
+ * Shell script linting (shfmt / shellcheck)
+ * Clone of the ioq3 git repository (https://github.com/ioquake/ioq3) if not present
+ * Generation of the Dockerfile (based on debian:trixie-slim) in ``docker/``
+ * Docker image build and ioq3 compilation via cmake
+ * Assembly of the AppDir with the client, the dedicated server, the runtime
+   libraries and the EULA, and packaging with appimagetool using the AppImage
+   type2 runtime
+ * Download of the ioquake3 pk3 files (https://files.ioquake3.org/quake3-latest-pk3s.zip)
+ * Download of the official id Software demo and extraction of its ``pak0.pk3``
+ * Packaging of everything in a unified tarball in ``release/``
 
+``clean.sh`` removes all generated files (``ioq3/``, ``docker/``, ``release/``).
 
-
+Releases are built and published automatically by the
+`GitHub Actions <https://github.com/13pgeiser/ioquake3-appimage/actions>`__
+workflow ``.github/workflows/publish.yml`` whenever a new tag is pushed.
