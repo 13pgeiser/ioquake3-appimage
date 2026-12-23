@@ -1,10 +1,11 @@
 #!/bin/bash
-export APPDIR="$(dirname "$(readlink -f "$0")")"
+APPDIR="$(dirname "$(readlink -f "$0")")"
+export APPDIR
 
 if [ ! -e "$HOME"/.ioq3_id_license_accepted ]; then
 	cat "$APPDIR"/eula.txt
 	while true; do
-		read -p "Accept?" yn
+		read -rp "Accept?" yn
 		case $yn in
 		[Yy]*) break ;;
 		[Nn]*) exit ;;

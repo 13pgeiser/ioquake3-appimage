@@ -2,7 +2,7 @@ ioquake3 appimage for x86_64
 ############################
 
 :date: 2020-07-23 14:00
-:modified: 2026-12-22 17:10
+:modified: 2026-12-23 00:00
 :tags: ioquake3, quake3
 :authors: Pascal Geiser
 :summary: Creating an appimage for ioquake3
@@ -29,28 +29,33 @@ the source code of Quake3 released under the Gnu General Public license by ID so
 Quake 3 Arena: (C) Copyright (C) 1999-2005 Id Software, Inc.
 Do not make illegal copies of the game!
 
-The release tarball contains:
+The GitHub release contains these files:
 
- * ``ioquake3.tgz`` - the AppImage (client ``ioquake3`` and dedicated server ``ioq3ded``)
- * ``quake3-latest-pk3s.zip`` - freely distributable ioquake3 pk3 files
- * ``linuxq3ademo-1.11-6.x86.gz.sh`` - the official id Software demo (used to
-   obtain the ``pak0.pk3`` demo data file)
+ * ``ioquake3.tgz`` - the ready-to-use game directory: the AppImage
+   (client ``ioquake3`` and dedicated server ``ioq3ded``) plus the game
+   data (``baseq3/`` and ``missionpack/`` with the ``pak*.pk3`` files,
+   including the freely distributable ``pak0.pk3`` demo data). Keep the
+   ``ioquake3/`` directory intact and run
+   ``ioquake3/ioquake3-x86_64.AppImage``. The AppImage looks for the game
+   data next to itself, so the AppImage and its data can be moved around
+   together.
+ * ``quake3-latest-pk3s.zip`` - the freely distributable ioquake3 pk3 files
+   on their own (only needed if you want to replace the bundled data)
+ * ``linuxq3ademo-1.11-6.x86.gz.sh`` - the official id Software demo
+   (only needed if you want to extract ``pak0.pk3`` from your own demo
+   installation)
 
 To use it:
  * Read and accept ID software `eula <https://github.com/13pgeiser/ioquake3-appimage/blob/master/eula.txt>`__
- * Download the latest tgz archive in the `releases <https://github.com/13pgeiser/ioquake3-appimage/releases>`__
- * Unpack it.
- * Keep the ``ioquake3/`` directory intact and run ``ioquake3/ioquake3-x86_64.AppImage``.
-   The AppImage looks for the game data (``baseq3/`` and ``missionpack/`` with the
-   ``pak*.pk3`` files) next to itself, so the AppImage and its data can be moved
-   around together.
+ * Download the latest ``ioquake3.tgz`` in the `releases <https://github.com/13pgeiser/ioquake3-appimage/releases>`__
+   and unpack it.
  * Optionally overwrite the ``pak0.pk3`` file in the *baseq3* folder with the one
    of your original installation CD.
 
 **The first time, start the application in a terminal in order to accept the
 EULA of ID software.**
 
-Run the dedicated server with::
+Run the dedicated server from inside the ``ioquake3/`` directory with::
 
     ./ioquake3-x86_64.AppImage server
 
